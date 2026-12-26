@@ -1,0 +1,62 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-qazaqrag}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-qazaqrag}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      QAZAQRAG_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-qazaqrag}
+      QAZAQRAG_CORPUS_PATH: data/corpus/kz_public_docs.jsonl
+      QAZAQRAG_EMBEDDING_DIM: ${QAZAQRAG_EMBEDDING_DIM:-256}
+      QAZAQRAG_EMBEDDING_PROVIDER: ${QAZAQRAG_EMBEDDING_PROVIDER:-mock}
+      QAZAQRAG_RERANKER_PROVIDER: ${QAZAQRAG_RERANKER_PROVIDER:-mock}
+      QAZAQRAG_LLM_PROVIDER: ${QAZAQRAG_LLM_PROVIDER:-mock}
+      QAZAQRAG_LLM_MODEL: ${QAZAQRAG_LLM_MODEL:-gpt-4o-mini}
+      QAZAQRAG_LLM_API_KEY: ${QAZAQRAG_LLM_API_KEY:-}
+      QAZAQRAG_LLM_BASE_URL: ${QAZAQRAG_LLM_BASE_URL:-}
+      QAZAQRAG_ABSTENTION_TAU: ${QAZAQRAG_ABSTENTION_TAU:-0.365}
+      QAZAQRAG_DEV_MODE: ${QAZAQRAG_DEV_MODE:-1}
+      QAZAQRAG_API_KEY: ${QAZAQRAG_API_KEY:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-https://cloud.langfuse.com}
+    ports:
+      - "8000:8000"
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["bot"]
+    depends_on:
+      - api
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      QAZAQRAG_API_BASE_URL: http://api:8000
+      QAZAQRAG_API_KEY: ${QAZAQRAG_API_KEY:-}
+      QAZAQRAG_BOT_RATE_LIMIT_PER_MIN: ${QAZAQRAG_BOT_RATE_LIMIT_PER_MIN:-10}
+    command: [".venv/bin/qazaqrag-bot"]
+
+volumes:
+  pgvector_data:

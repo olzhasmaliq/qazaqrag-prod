@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: qazaqrag-prod-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: QAZAQRAG_DATABASE_URL
+        sync: false
+      - key: QAZAQRAG_EMBEDDING_PROVIDER
+        value: mock
+      - key: QAZAQRAG_EMBEDDING_DIM
+        value: "256"
+      - key: QAZAQRAG_RERANKER_PROVIDER
+        value: mock
+      - key: QAZAQRAG_LLM_PROVIDER
+        value: mock
+      - key: QAZAQRAG_ABSTENTION_TAU
+        value: "0.365"
+      - key: QAZAQRAG_DEV_MODE
+        value: "1"
+      - key: QAZAQRAG_RATE_LIMIT_PER_MIN
+        value: "30"
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_HOST
+        value: https://cloud.langfuse.com

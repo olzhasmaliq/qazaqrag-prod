@@ -1,0 +1,35 @@
+app = "qazaqrag-prod"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8000"
+  QAZAQRAG_DATABASE_URL = "sqlite+aiosqlite:///./.eval_cache/qazaqrag.db"
+  QAZAQRAG_EMBEDDING_PROVIDER = "mock"
+  QAZAQRAG_EMBEDDING_DIM = "256"
+  QAZAQRAG_RERANKER_PROVIDER = "mock"
+  QAZAQRAG_LLM_PROVIDER = "mock"
+  QAZAQRAG_ABSTENTION_TAU = "0.365"
+  QAZAQRAG_DEV_MODE = "1"
+  QAZAQRAG_RATE_LIMIT_PER_MIN = "30"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
