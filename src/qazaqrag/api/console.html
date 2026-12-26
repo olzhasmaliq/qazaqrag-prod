@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QazaqRAG-Prod — Multilingual Hybrid RAG Explorer & Trace Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #0f090b;
+      --bg-surface: #181013;
+      --bg-elevated: #22161a;
+      --border-hairline: #39232a;
+      --border-strong: #57323d;
+      --crimson: #d92b4b;
+      --crimson-hover: #ef3b5c;
+      --crimson-soft: rgba(217, 43, 75, 0.14);
+      --ink-primary: #f5ecee;
+      --ink-secondary: #b9a1a7;
+      --ink-muted: #846c73;
+      --emerald: #2ea877;
+      --emerald-soft: rgba(46, 168, 119, 0.15);
+      --amber: #e2a23b;
+      --amber-soft: rgba(226, 162, 59, 0.15);
+      --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 420px at 8% -8%, rgba(164, 24, 52, 0.22), transparent 65%),
+        var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tag {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+    }
+
+    .health-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+    }
+
+    .disclaimer-bar {
+      padding: 10px 14px;
+      margin-bottom: 22px;
+      background: rgba(217, 43, 75, 0.08);
+      border-left: 3px solid var(--crimson);
+      border-radius: 0 6px 6px 0;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .panel + .panel {
+      margin-top: 18px;
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .query-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    textarea#queryInput {
+      width: 100%;
+      min-height: 86px;
+      resize: vertical;
+      padding: 12px 14px;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      line-height: 1.5;
+    }
+
+    textarea#queryInput:focus {
+      outline: 2px solid var(--crimson);
+      outline-offset: 1px;
+      border-color: var(--crimson);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .selectors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    label.field-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }
+
+    select {
+      background: var(--bg-elevated);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    button.primary-btn {
+      background: var(--crimson);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 18px;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary-btn:hover {
+      background: var(--crimson-hover);
+    }
+
+    button.primary-btn:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    button.chip {
+      background: var(--bg-elevated);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    button.chip:hover {
+      border-color: var(--crimson);
+      color: var(--ink-primary);
+    }
+
+    .status-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .status-grounded {
+      background: var(--emerald-soft);
+      color: #7ee3b6;
+      border: 1px solid rgba(46, 168, 119, 0.4);
+    }
+
+    .status-abstained {
+      background: var(--amber-soft);
+      color: #f3c879;
+      border: 1px solid rgba(226, 162, 59, 0.45);
+    }
+
+    .answer-body {
+      font-size: 0.98rem;
+      line-height: 1.62;
+      max-width: 74ch;
+      margin: 0 0 16px;
+      white-space: pre-wrap;
+    }
+
+    .citations-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button.citation-badge {
+      background: var(--crimson-soft);
+      color: #ff9eb0;
+      border: 1px solid rgba(217, 43, 75, 0.45);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    button.citation-badge.active {
+      background: var(--crimson);
+      color: #fff;
+    }
+
+    .quote-drawer {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.87rem;
+      color: var(--ink-secondary);
+      margin-bottom: 14px;
+    }
+
+    .quote-drawer blockquote {
+      margin: 6px 0 0;
+      padding-left: 12px;
+      border-left: 2px solid var(--crimson);
+      color: var(--ink-primary);
+    }
+
+    .chunk-item {
+      border-top: 1px solid var(--border-hairline);
+      padding: 11px 0;
+      font-size: 0.86rem;
+    }
+
+    .chunk-item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .chunk-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .chunk-ref {
+      color: #ff9eb0;
+      font-weight: 600;
+    }
+
+    .chunk-scores {
+      color: var(--ink-muted);
+    }
+
+    .waterfall-row {
+      margin-bottom: 11px;
+    }
+
+    .waterfall-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      margin-bottom: 4px;
+    }
+
+    .waterfall-track {
+      height: 8px;
+      background: var(--bg-canvas);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .waterfall-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #9d1a33, var(--crimson));
+      border-radius: 3px;
+      min-width: 3px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .metric-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .metric-label {
+      color: var(--ink-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .metric-val {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .traces-list {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .trace-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+    }
+
+    .empty-state {
+      color: var(--ink-muted);
+      font-size: 0.88rem;
+      margin: 0;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>QazaqRAG-Prod</h1>
+        <span class="brand-tag">KZ / RU / EN Hybrid RAG Explorer &amp; Trace Console</span>
+      </div>
+      <div class="health-strip" id="healthStrip">
+        <span class="pill"><span class="dot"></span><span id="healthBackend">connecting...</span></span>
+        <span class="pill" id="healthChunks">chunks: --</span>
+        <span class="pill" id="healthTau">tau: --</span>
+        <span class="pill" id="healthTrace">trace: --</span>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar">
+      Engineering demonstration over a frozen public-guide/synthetic benchmark corpus (Kazakhstan Labor Code, eGov.kz, Astana Hub). Not legal or HR advice.
+    </div>
+
+    <main class="workspace">
+      <section>
+        <div class="panel">
+          <h2 class="panel-title">Query Workbench</h2>
+          <form class="query-form" id="askForm">
+            <textarea
+              id="queryInput"
+              name="query"
+              placeholder="Ask in Kazakh, Russian, or English (e.g., annual leave days, eGov EDS renewal, Astana Hub C5 visa)..."
+              required
+            ></textarea>
+
+            <div class="controls-row">
+              <div class="selectors">
+                <label class="field-label">
+                  Strategy
+                  <select id="strategySelect" name="strategy">
+                    <option value="hybrid_rerank" selected>hybrid_rerank</option>
+                    <option value="hybrid_rrf">hybrid_rrf</option>
+                    <option value="dense">dense</option>
+                    <option value="bm25">bm25</option>
+                  </select>
+                </label>
+
+                <label class="field-label">
+                  Domain
+                  <select id="sourceSelect" name="source_type">
+                    <option value="" selected>all domains</option>
+                    <option value="labor_code">labor_code</option>
+                    <option value="egov_service">egov_service</option>
+                    <option value="astana_hub">astana_hub</option>
+                  </select>
+                </label>
+              </div>
+
+              <button type="submit" class="primary-btn" id="runBtn">Run grounded query</button>
+            </div>
+
+            <div class="chips-row" id="exampleChips">
+              <button
+                type="button"
+                class="chip"
+                data-query="ҚР Еңбек кодексі бойынша жыл сайынғы ақылы демалыс кемінде неше күн?"
+              >KZ · Еңбек демалысы</button>
+              <button
+                type="button"
+                class="chip"
+                data-query="Какой срок уведомления при увольнении по собственному желанию по Трудовому кодексу?"
+              >RU · Увольнение по ТК РК</button>
+              <button
+                type="button"
+                class="chip"
+                data-query="How long is the Astana Hub C3 work visa valid for foreign IT specialists?"
+              >EN · Astana Hub C3 Visa</button>
+              <button
+                type="button"
+                class="chip"
+                data-query="Как получить ЭЦП онлайн по биометрии без визита в ЦОН?"
+              >RU · ЭЦП онлайн (eGov)</button>
+              <button
+                type="button"
+                class="chip"
+                data-query="What is the best recipe for Italian tiramisu?"
+              >Trap · Out-of-scope abstention</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" id="answerPanel">
+          <h2 class="panel-title">
+            <span>Grounded Answer &amp; Verified Citations</span>
+            <span id="detectedLangTag" class="chunk-scores"></span>
+          </h2>
+          <p class="empty-state" id="answerEmpty">
+            Select a trilingual example chip or enter a question to inspect retrieval, reranking, abstention, and citation verification.
+          </p>
+          <div id="answerContent" class="hidden">
+            <div id="statusBadge" class="status-banner"></div>
+            <p id="answerText" class="answer-body"></p>
+            <div id="citationsList" class="citations-list"></div>
+            <div id="quoteDrawer" class="quote-drawer hidden">
+              <div id="quoteHeader" class="chunk-ref"></div>
+              <blockquote id="quoteText"></blockquote>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Retrieved Top-K Evidence</h2>
+          <div id="chunksList">
+            <p class="empty-state">Retrieved candidates and stage scores will appear here.</p>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="panel">
+          <h2 class="panel-title">
+            <span>Span Latency Waterfall</span>
+            <span id="totalLatencyTag" class="chunk-scores"></span>
+          </h2>
+          <div id="waterfallBody">
+            <p class="empty-state">Execute a query to inspect per-stage timings.</p>
+          </div>
+          <div class="metrics-grid" id="traceMetaGrid">
+            <div class="metric-box">
+              <span class="metric-label">trace_id</span>
+              <span class="metric-val" id="metaTraceId">--</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">rerank_top / tau</span>
+              <span class="metric-val" id="metaScoreTau">--</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">tokens (in / out)</span>
+              <span class="metric-val" id="metaTokens">--</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">est. cost (USD)</span>
+              <span class="metric-val" id="metaCost">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">
+            <span>Recent Traces (Hashed Queries)</span>
+            <button type="button" class="chip" id="refreshTracesBtn">Refresh</button>
+          </h2>
+          <div id="recentTraces" class="traces-list">
+            <p class="empty-state">Loading recent traces...</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById("askForm");
+      const queryInput = document.getElementById("queryInput");
+      const strategySelect = document.getElementById("strategySelect");
+      const sourceSelect = document.getElementById("sourceSelect");
+      const runBtn = document.getElementById("runBtn");
+      const chipsContainer = document.getElementById("exampleChips");
+      const refreshTracesBtn = document.getElementById("refreshTracesBtn");
+
+      const answerEmpty = document.getElementById("answerEmpty");
+      const answerContent = document.getElementById("answerContent");
+      const statusBadge = document.getElementById("statusBadge");
+      const answerText = document.getElementById("answerText");
+      const detectedLangTag = document.getElementById("detectedLangTag");
+      const citationsList = document.getElementById("citationsList");
+      const quoteDrawer = document.getElementById("quoteDrawer");
+      const quoteHeader = document.getElementById("quoteHeader");
+      const quoteText = document.getElementById("quoteText");
+      const chunksList = document.getElementById("chunksList");
+      const waterfallBody = document.getElementById("waterfallBody");
+      const totalLatencyTag = document.getElementById("totalLatencyTag");
+      const metaTraceId = document.getElementById("metaTraceId");
+      const metaScoreTau = document.getElementById("metaScoreTau");
+      const metaTokens = document.getElementById("metaTokens");
+      const metaCost = document.getElementById("metaCost");
+      const recentTraces = document.getElementById("recentTraces");
+
+      async function loadHealth() {
+        try {
+          const resp = await fetch("/health");
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const hnswLabel = data.hnsw_index_active ? "pgvector HNSW" : data.db_backend;
+          document.getElementById("healthBackend").textContent = hnswLabel;
+          document.getElementById("healthChunks").textContent = "chunks: " + data.indexed_chunks;
+          document.getElementById("healthTau").textContent = "tau: " + data.abstention_tau;
+          document.getElementById("healthTrace").textContent = "trace: " + data.langfuse_mode;
+        } catch (err) {
+          document.getElementById("healthBackend").textContent = "offline";
+        }
+      }
+
+      async function loadRecentTraces() {
+        try {
+          const resp = await fetch("/traces/recent?limit=15");
+          if (!resp.ok) return;
+          const rows = await resp.json();
+          recentTraces.innerHTML = "";
+          if (!rows.length) {
+            const p = document.createElement("p");
+            p.className = "empty-state";
+            p.textContent = "No traces logged yet.";
+            recentTraces.appendChild(p);
+            return;
+          }
+          rows.forEach((tr) => {
+            const div = document.createElement("div");
+            div.className = "trace-row";
+            const left = document.createElement("span");
+            left.textContent =
+              tr.trace_id.slice(0, 8) + " · " + tr.language + " · " + tr.strategy;
+            const right = document.createElement("span");
+            right.style.color = tr.abstained ? "#f3c879" : "#7ee3b6";
+            right.textContent =
+              (tr.abstained ? "abstained" : "grounded") +
+              " · " +
+              Number(tr.latency_ms).toFixed(1) +
+              "ms";
+            div.appendChild(left);
+            div.appendChild(right);
+            recentTraces.appendChild(div);
+          });
+        } catch (err) {
+          recentTraces.textContent = "Unable to load traces.";
+        }
+      }
+
+      function renderCitations(citations) {
+        citationsList.innerHTML = "";
+        quoteDrawer.classList.add("hidden");
+        if (!citations || !citations.length) return;
+
+        citations.forEach((cit, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "citation-badge" + (idx === 0 ? " active" : "");
+          btn.textContent = cit.article_ref + " (" + cit.chunk_id.split("__")[1] + ")";
+          btn.addEventListener("click", () => {
+            citationsList.querySelectorAll("button.citation-badge").forEach((el) => {
+              el.classList.remove("active");
+            });
+            btn.classList.add("active");
+            quoteHeader.textContent = cit.article_ref + " — " + cit.title;
+            quoteText.textContent = cit.quote;
+            quoteDrawer.classList.remove("hidden");
+          });
+          citationsList.appendChild(btn);
+        });
+
+        quoteHeader.textContent = citations[0].article_ref + " — " + citations[0].title;
+        quoteText.textContent = citations[0].quote;
+        quoteDrawer.classList.remove("hidden");
+      }
+
+      function renderChunks(chunks) {
+        chunksList.innerHTML = "";
+        if (!chunks || !chunks.length) {
+          const p = document.createElement("p");
+          p.className = "empty-state";
+          p.textContent = "No chunks matched this query.";
+          chunksList.appendChild(p);
+          return;
+        }
+        chunks.forEach((c) => {
+          const item = document.createElement("div");
+          item.className = "chunk-item";
+          const head = document.createElement("div");
+          head.className = "chunk-head";
+          const ref = document.createElement("span");
+          ref.className = "chunk-ref";
+          ref.textContent = "#" + c.rank + " " + c.article_ref + " · " + c.source_type;
+          const sc = document.createElement("span");
+          sc.className = "chunk-scores";
+          const parts = ["score=" + Number(c.score).toFixed(3)];
+          if (c.dense_score !== null && c.dense_score !== undefined) {
+            parts.push("dense=" + Number(c.dense_score).toFixed(3));
+          }
+          if (c.lexical_score !== null && c.lexical_score !== undefined) {
+            parts.push("lex=" + Number(c.lexical_score).toFixed(2));
+          }
+          if (c.rerank_score !== null && c.rerank_score !== undefined) {
+            parts.push("rerank=" + Number(c.rerank_score).toFixed(3));
+          }
+          sc.textContent = parts.join(" | ");
+          head.appendChild(ref);
+          head.appendChild(sc);
+
+          const body = document.createElement("div");
+          body.textContent = c.text;
+          item.appendChild(head);
+          item.appendChild(body);
+          chunksList.appendChild(item);
+        });
+      }
+
+      function renderWaterfall(spans, totalMs) {
+        waterfallBody.innerHTML = "";
+        totalLatencyTag.textContent = Number(totalMs).toFixed(2) + " ms total";
+        const denom = Math.max(Number(totalMs) || 1, 0.01);
+        spans.forEach((sp) => {
+          const row = document.createElement("div");
+          row.className = "waterfall-row";
+          const meta = document.createElement("div");
+          meta.className = "waterfall-meta";
+          const nameEl = document.createElement("span");
+          nameEl.textContent = sp.name;
+          const msEl = document.createElement("span");
+          msEl.textContent = Number(sp.latency_ms).toFixed(2) + " ms";
+          meta.appendChild(nameEl);
+          meta.appendChild(msEl);
+
+          const track = document.createElement("div");
+          track.className = "waterfall-track";
+          const bar = document.createElement("div");
+          bar.className = "waterfall-bar";
+          const pct = Math.min(100, Math.max(2, (Number(sp.latency_ms) / denom) * 100));
+          bar.style.width = pct.toFixed(1) + "%";
+          track.appendChild(bar);
+
+          row.appendChild(meta);
+          row.appendChild(track);
+          waterfallBody.appendChild(row);
+        });
+      }
+
+      async function executeQuery() {
+        const q = queryInput.value.trim();
+        if (q.length < 2) return;
+        runBtn.disabled = true;
+        runBtn.textContent = "Running pipeline...";
+        try {
+          const payload = {
+            query: q,
+            strategy: strategySelect.value,
+            source_type: sourceSelect.value || null,
+            top_k: 5,
+            channel: "web"
+          };
+          const resp = await fetch("/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!resp.ok) {
+            const errBody = await resp.text();
+            throw new Error("HTTP " + resp.status + ": " + errBody);
+          }
+          const data = await resp.json();
+          answerEmpty.classList.add("hidden");
+          answerContent.classList.remove("hidden");
+          detectedLangTag.textContent =
+            "lang=" + data.detected_language + " | strategy=" + data.strategy;
+
+          if (data.abstained) {
+            statusBadge.className = "status-banner status-abstained";
+            statusBadge.textContent =
+              "Abstained (" + (data.abstention_reason || "below threshold") + ") · 0 hallucinated tokens";
+          } else {
+            statusBadge.className = "status-banner status-grounded";
+            statusBadge.textContent =
+              "Grounded · " + data.citations.length + " verified verbatim citation(s)";
+          }
+          answerText.textContent = data.answer;
+          renderCitations(data.citations);
+          renderChunks(data.retrieved_chunks);
+          renderWaterfall(data.spans, data.total_latency_ms);
+
+          metaTraceId.textContent = data.trace_id.slice(0, 12);
+          metaScoreTau.textContent =
+            Number(data.rerank_top_score).toFixed(3) + " / " + Number(data.abstention_tau).toFixed(3);
+          metaTokens.textContent = data.tokens_in + " / " + data.tokens_out;
+          metaCost.textContent = "$" + Number(data.estimated_cost_usd).toFixed(6);
+          loadRecentTraces();
+        } catch (err) {
+          answerEmpty.classList.add("hidden");
+          answerContent.classList.remove("hidden");
+          statusBadge.className = "status-banner status-abstained";
+          statusBadge.textContent = "Request failed";
+          answerText.textContent = String(err.message || err);
+        } finally {
+          runBtn.disabled = false;
+          runBtn.textContent = "Run grounded query";
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        executeQuery();
+      });
+
+      chipsContainer.addEventListener("click", (event) => {
+        const btn = event.target.closest("button.chip");
+        if (!btn) return;
+        const sample = btn.getAttribute("data-query");
+        if (sample) {
+          queryInput.value = sample;
+          executeQuery();
+        }
+      });
+
+      refreshTracesBtn.addEventListener("click", () => {
+        loadRecentTraces();
+      });
+
+      loadHealth();
+      loadRecentTraces();
+    })();
+  </script>
+</body>
+</html>
